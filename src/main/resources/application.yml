@@ -1,0 +1,59 @@
+server:
+  port: 8080
+  servlet:
+    encoding:
+      charset: UTF-8
+      force: true
+
+spring:
+  application:
+    name: pdf-manager
+  datasource:
+    # 默认连本机 MySQL；连不上会自动退回到 data/ 下的 H2 文件库（app.db.mode=auto）
+    url: jdbc:mysql://localhost:3306/pdf_manager?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false&connectTimeout=3000&socketTimeout=30000
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:123456}   # 建议用环境变量 DB_PASSWORD 覆盖，不要把真实密码写进仓库
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  servlet:
+    multipart:
+      max-file-size: 200MB
+      max-request-size: 1024MB
+  jackson:
+    time-zone: Asia/Shanghai
+    serialization:
+      write-dates-as-timestamps: false
+
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    banner: false
+
+app:
+  db:
+    mode: auto          # auto：优先 MySQL，连不上自动用 H2；也可强制 mysql / h2
+  open-browser: true
+  storage:
+    dir: ./storage
+  chunk:
+    dir: ./data/chunks
+  upload:
+    max-size-mb: 200
+    batch-max-size-mb: 1000
+    max-file-count: 20
+  ocr:
+    enabled: true
+    # 指向本机已安装的 tesseract 可执行文件；未安装时该功能不可用，其余功能正常
+    executable: tesseract
+    lang: chi_sim+eng
+    dpi: 200
+  init:
+    demo-accounts: true   # 首次启动幂等创建三个演示账号
+  session:
+    timeout-minutes: 30
+
+logging:
+  level:
+    root: info
+    com.course.pdfmanager: info

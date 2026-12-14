@@ -1,0 +1,23 @@
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# 运行时产物：数据库、上传的 PDF、上传分片
+data/
+storage/
+logs/
+
+# 打包产物（仓库只保留源码）
+app/
+runtime-frontend/
+ocr/
+*.exe
+*.jar
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# 系统
+.DS_Store
+Thumbs.db

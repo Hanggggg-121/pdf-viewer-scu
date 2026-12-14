@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <link rel="icon" href="data:,">
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文档管理 · PDF 文件显示与管理系统</title>
+    <link rel="stylesheet" href="css/common.css?v=20261126b">
+</head>
+<body>
+<header class="topbar">
+    <div class="brand">PDF 文件显示与管理系统</div>
+    <div class="user-box">
+        <span id="userInfo"></span>
+        <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">退出登录</button>
+    </div>
+</header>
+
+<div class="layout">
+    <aside class="sidebar">
+        <nav id="nav"></nav>
+    </aside>
+
+    <main class="content">
+        <!-- 文档列表 -->
+        <section id="view-docs" class="view">
+            <div class="view-head">
+                <div>
+                    <h2>文档列表</h2>
+                    <div class="sub">按分类、标签、文件名与上传时间筛选；归档文档默认隐藏</div>
+                </div>
+                <div class="upload-actions">
+                    <button class="btn btn-primary" id="uploadBtn" type="button">上传 PDF</button>
+                    <span class="upload-hint" id="uploadHint" hidden></span>
+                </div>
+            </div>
+            <div class="stats-row">
+                <div class="stat-card"><span>文档总数</span><strong id="statDocs">-</strong></div>
+                <div class="stat-card"><span>存储占用</span><strong id="statStorage">-</strong></div>
+                <div class="stat-card"><span>本周上传</span><strong id="statWeek">-</strong></div>
+                <div class="stat-card"><span>OCR 文档</span><strong id="statOcr">-</strong></div>
+                <div class="stat-card"><span>归档文档</span><strong id="statArchive">-</strong></div>
+            </div>
+            <div id="recentReading" class="search-meta" style="margin-bottom:10px"></div>
+            <div class="card">
+                <div class="toolbar">
+                    <div class="field grow">
+                        <label for="docKeyword">文件名关键字</label>
+                        <input id="docKeyword" placeholder="如：合同">
+                    </div>
+                    <div class="field">
+                        <label for="docCategory">分类</label>
+                        <select id="docCategory"><option value="">全部分类</option></select>
+                    </div>
+                    <div class="field">
+                        <label for="docTag">标签</label>
+                        <select id="docTag"><option value="">全部标签</option></select>
+                    </div>
+                    <div class="field">
+                        <label for="docUploader">上传人</label>
+                        <input id="docUploader" placeholder="姓名/账号">
+                    </div>
+                    <div class="field">
+                        <label for="docSort">排序</label>
+                        <select id="docSort">
+                            <option value="uploadTime">上传时间</option>
+                            <option value="fileName">文件名</option>
+                            <option value="fileSize">文件大小</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="docStatus">文档状态</label>
+                        <select id="docStatus">
+                            <option value="">全部状态</option>
+                            <option value="1">可用</option>
+                            <option value="2">锁定</option>
+                            <option value="3">归档</option>
+                            <option value="5">异常</option>
+                        </select>
+                    </div>
+                    <div class="check">
+                        <input type="checkbox" id="includeArchived">
+                        <label for="includeArchived">包含归档文档</label>
+                    </div>
+                    <button class="btn btn-primary" id="docSearchBtn" type="button">查询</button>
+                    <button class="btn btn-ghost" id="docResetBtn" type="button">重置</button>
+                </div>
+            </div>
+            <div class="toolbar" style="margin-bottom:12px">
+                <div class="check">
+                    <input type="checkbox" id="docCheckAll">
+                    <label for="docCheckAll">全选本页</label>
+                </div>
+                <span id="batchCount" class="sub">已选 0 项</span>
+                <button class="btn btn-ghost btn-sm" id="batchDownloadBtn" type="button">批量下载</button>
+                <button class="btn btn-ghost btn-sm" id="batchArchiveBtn" type="button">批量归档</button>
+                <button class="btn btn-ghost btn-sm" id="batchUnarchiveBtn" type="button">批量解除归档</button>
+                <button class="btn btn-ghost btn-sm" id="batchCategoryBtn" type="button">批量归类</button>
+                <button class="btn btn-ghost btn-sm" id="batchTagBtn" type="button">批量打标</button>
+            </div>
+            <div class="card">
+                <table class="data doc-table">
+                    <thead>
+                    <tr>
+                        <th style="width:36px"><input type="checkbox" id="docHeadCheck" disabled></th>
+                        <th>文件名</th>
+                        <th>分类</th>
+                        <th>标签</th>
+                        <th>大小</th>
+                        <th>页数</th>
+                        <th>版本</th>
+                        <th>上传人</th>
+                        <th>上传时间</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                    </thead>
+                    <tbody id="docTbody"></tbody>
+                </table>
+                <div class="pager" id="docPager"></div>
+            </div>
+        </section>
+
+        <!-- 全文检索 -->
+        <section id="view-search" class="view hidden">
+            <div class="view-head">
+                <div>
+                    <h2>检索与全文搜索</h2>
+                    <div class="sub">元数据检索按文件名/分类/标签/时间；全文检索命中 PDF 页内文字（含 OCR 结果）并高亮片段</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="toolbar">
+                    <div class="field">
+                        <label for="searchMode">检索模式</label>
+                        <select id="searchMode">
+                            <option value="fulltext">全文检索</option>
+                            <option value="filename">文件名检索</option>
+                            <option value="tag">标签检索</option>
+                        </select>
+                    </div>
+                    <div class="field grow">
+                        <label for="searchKeyword" id="searchKeywordLabel">全文关键词</label>
+                        <input id="searchKeyword" placeholder="输入关键词；多个关键词用空格分隔">
+                    </div>
+                    <div class="field">
+                        <label for="searchMatchMode">多关键词</label>
+                        <select id="searchMatchMode">
+                            <option value="OR">任一命中（OR）</option>
+                            <option value="AND">全部命中（AND）</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="searchCategory">分类</label>
+                        <select id="searchCategory"><option value="">全部分类</option></select>
+                    </div>
+                    <div class="check">
+                        <input type="checkbox" id="searchSubcategories">
+                        <label for="searchSubcategories">包含子分类</label>
+                    </div>
+                    <div class="field">
+                        <label for="searchTag">标签</label>
+                        <select id="searchTag" multiple size="3"><option value="">全部标签</option></select>
+                    </div>
+                    <div class="field">
+                        <label for="searchUploader">上传人</label>
+                        <input id="searchUploader" placeholder="姓名/账号">
+                    </div>
+                    <div class="field">
+                        <label for="searchMinSize">最小大小(MB)</label>
+                        <input id="searchMinSize" type="number" min="0" placeholder="0">
+                    </div>
+                    <div class="field">
+                        <label for="searchMaxSize">最大大小(MB)</label>
+                        <input id="searchMaxSize" type="number" min="0" placeholder="不限">
+                    </div>
+                    <div class="field">
+                        <label for="searchStart">开始日期</label>
+                        <input id="searchStart" type="date">
+                    </div>
+                    <div class="field">
+                        <label for="searchEnd">结束日期</label>
+                        <input id="searchEnd" type="date">
+                    </div>
+                    <div class="field">
+                        <label for="searchSort">排序</label>
+                        <select id="searchSort">
+                            <option value="uploadTime">上传时间</option>
+                            <option value="fileName">文件名</option>
+                            <option value="fileSize">文件大小</option>
+                            <option value="relevance">相关度</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary" id="searchBtn" type="button">检索</button>
+                    <button class="btn btn-ghost" id="saveSearchBtn" type="button">保存条件</button>
+                    <button class="btn btn-ghost" id="clearSearchHistoryBtn" type="button">清空历史</button>
+                </div>
+                <div id="searchRecent" class="search-meta"></div>
+            </div>
+            <div class="card">
+                <table class="data">
+                    <thead>
+                    <tr>
+                        <th>文件名</th>
+                        <th>分类</th>
+                        <th>标签</th>
+                        <th>页数</th>
+                        <th>上传时间</th>
+                        <th>命中片段</th>
+                        <th>操作</th>
+                    </tr>
+                    </thead>
+                    <tbody id="searchTbody"></tbody>
+                </table>
+                <div class="pager" id="searchPager"></div>
+                <div id="searchMeta" class="search-meta"></div>
+            </div>
+        </section>
+
+        <!-- 归档文档 -->
+        <section id="view-archive" class="view hidden">
+            <div class="view-head">
+                <div>
+                    <h2>归档文档</h2>
+                    <div class="sub">归档文档不出现在普通列表中，可在此查看、解除归档或批量恢复</div>
+                </div>
+                <div class="toolbar">
+                    <span id="archiveCount" class="sub">-</span>
+                    <button class="btn btn-ghost" id="archiveBatchBtn" type="button">批量解除归档</button>
+                </div>
+            </div>
+            <div class="card">
+                <table class="data">
+                    <thead><tr><th style="width:36px"><input type="checkbox" id="archiveCheckAll"></th><th>文件名</th><th>分类</th><th>大小</th><th>归档人</th><th>归档时间</th><th>操作</th></tr></thead>
+                    <tbody id="archiveTbody"></tbody>
+                </table>
+                <div class="pager" id="archivePager"></div>
+            </div>
+        </section>
+
+        <!-- 分类与标签 -->
+        <section id="view-taxonomy" class="view hidden">
+            <div class="view-head">
+                <div>
+                    <h2>分类与标签管理</h2>
+                    <div class="sub">多级分类支持子分类；非空分类禁止删除；删除标签自动解除文档关联</div>
+                </div>
+            </div>
+            <div style="display:flex;gap:16px;flex-wrap:wrap">
+                <div class="card" style="flex:1;min-width:340px">
+                    <div class="toolbar" style="margin-bottom:12px">
+                        <div class="field grow">
+                            <label for="catName">分类名称</label>
+                            <input id="catName" placeholder="如：合同制度">
+                        </div>
+                        <div class="field">
+                            <label for="catParent">父分类</label>
+                            <select id="catParent"><option value="">无（一级分类）</option></select>
+                        </div>
+                        <button class="btn btn-primary" id="addCatBtn" type="button">新增分类</button>
+                    </div>
+                    <table class="data">
+                        <thead>
+                        <tr>
+                            <th>分类名称</th>
+                            <th>父分类</th>
+                            <th>文档数</th>
+                            <th>操作</th>
+                        </tr>
+                        </thead>
+                        <tbody id="catTbody"></tbody>
+                    </table>
+                </div>
+                <div class="card" style="flex:1;min-width:340px">
+                    <div class="toolbar" style="margin-bottom:12px">
+                        <div class="field grow">
+                            <label for="tagName">标签名称</label>
+                            <input id="tagName" placeholder="如：2026年度">
+                        </div>
+                        <button class="btn btn-primary" id="addTagBtn" type="button">新增标签</button>
+                    </div>
+                    <table class="data">
+                        <thead>
+                        <tr>
+                            <th>标签名称</th>
+                            <th>关联文档数</th>
+                            <th>操作</th>
+                        </tr>
+                        </thead>
+                        <tbody id="tagTbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 权限矩阵 -->
+        <section id="view-permissions" class="view hidden">
+            <div class="view-head">
+                <div>
+                    <h2>权限矩阵</h2>
+                    <div class="sub">按角色控制下载、打印、编辑权限；保存后立即生效</div>
+                </div>
+            </div>
+            <div class="card">
+                <table class="data">
+                    <thead>
+                    <tr>
+                        <th>角色</th>
+                        <th>允许下载</th>
+                        <th>允许打印</th>
+                        <th>允许编辑</th>
+                        <th>操作</th>
+                    </tr>
+                    </thead>
+                    <tbody id="permTbody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 操作日志 -->
+        <section id="view-logs" class="view hidden">
+            <div class="view-head">
+                <div>
+                    <h2>操作日志</h2>
+                    <div class="sub">记录登录、上传、下载、打印、删除、版本回溯、批注、OCR 与越权拒绝等关键动作，仅可查询</div>
+                </div>
+                <div class="toolbar">
+                    <div class="field">
+                        <label for="logAction">动作</label>
+                        <select id="logAction">
+                            <option value="">全部动作</option>
+                            <option value="LOGIN">LOGIN</option>
+                            <option value="LOGIN_FAILED">LOGIN_FAILED</option>
+                            <option value="LOGOUT">LOGOUT</option>
+                            <option value="REGISTER">REGISTER</option>
+                            <option value="PROFILE_UPDATE">PROFILE_UPDATE</option>
+                            <option value="PASSWORD_CHANGE">PASSWORD_CHANGE</option>
+                            <option value="UPLOAD">UPLOAD</option>
+                            <option value="DOWNLOAD">DOWNLOAD</option>
+                            <option value="BATCH_DOWNLOAD">BATCH_DOWNLOAD</option>
+                            <option value="READ">READ</option>
+                            <option value="PRINT">PRINT</option>
+                            <option value="DOC_DELETE">DOC_DELETE</option>
+                            <option value="DOC_ARCHIVE">DOC_ARCHIVE</option>
+                            <option value="DOC_UPDATE">DOC_UPDATE</option>
+                            <option value="DOC_TAG">DOC_TAG</option>
+                            <option value="DOC_BATCH_ARCHIVE">DOC_BATCH_ARCHIVE</option>
+                            <option value="DOC_BATCH_CATEGORY">DOC_BATCH_CATEGORY</option>
+                            <option value="DOC_BATCH_TAG">DOC_BATCH_TAG</option>
+                            <option value="VERSION_UPLOAD">VERSION_UPLOAD</option>
+                            <option value="VERSION_ROLLBACK">VERSION_ROLLBACK</option>
+                            <option value="ANNOTATION_ADD">ANNOTATION_ADD</option>
+                            <option value="ANNOTATION_UPDATE">ANNOTATION_UPDATE</option>
+                            <option value="ANNOTATION_DELETE">ANNOTATION_DELETE</option>
+                            <option value="BOOKMARK_ADD">BOOKMARK_ADD</option>
+                            <option value="BOOKMARK_UPDATE">BOOKMARK_UPDATE</option>
+                            <option value="BOOKMARK_DELETE">BOOKMARK_DELETE</option>
+                            <option value="BOOKMARK_CLEAR">BOOKMARK_CLEAR</option>
+                            <option value="CATEGORY_ADD">CATEGORY_ADD</option>
+                            <option value="CATEGORY_RENAME">CATEGORY_RENAME</option>
+                            <option value="CATEGORY_MOVE">CATEGORY_MOVE</option>
+                            <option value="CATEGORY_DELETE">CATEGORY_DELETE</option>
+                            <option value="TAG_ADD">TAG_ADD</option>
+                            <option value="TAG_RENAME">TAG_RENAME</option>
+                            <option value="TAG_MERGE">TAG_MERGE</option>
+                            <option value="TAG_DELETE">TAG_DELETE</option>
+                            <option value="OCR">OCR</option>
+                            <option value="OCR_CANCEL">OCR_CANCEL</option>
+                            <option value="OCR_SUCCESS">OCR_SUCCESS</option>
+                            <option value="USER_ADD">USER_ADD</option>
+                            <option value="USER_ROLE">USER_ROLE</option>
+                            <option value="USER_STATUS">USER_STATUS</option>
+                            <option value="USER_DELETE">USER_DELETE</option>
+                            <option value="USER_PASSWORD_RESET">USER_PASSWORD_RESET</option>
+                            <option value="PERMISSION_UPDATE">PERMISSION_UPDATE</option>
+                            <option value="PERMISSION_DENIED">PERMISSION_DENIED</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="logStart">开始时间</label>
+                        <input id="logStart" type="date">
+                    </div>
+                    <div class="field">
+                        <label for="logEnd">结束时间</label>
+                        <input id="logEnd" type="date">
+                    </div>
+                    <button class="btn btn-primary" id="logRefreshBtn" type="button">刷新</button>
+                    <button class="btn btn-ghost" id="logExportBtn" type="button">导出 CSV</button>
+                </div>
+            </div>
+            <div class="card">
+                <table class="data">
+                    <thead>
+                    <tr>
+                        <th>时间</th>
+                        <th>操作人</th>
+                        <th>动作</th>
+                        <th>详情</th>
+                        <th>来源 IP</th>
+                    </tr>
+                    </thead>
+                    <tbody id="logTbody"></tbody>
+                </table>
+                <div class="pager" id="logPager"></div>
+            </div>
+        </section>
+        <!-- 个人资料 -->
+        <section id="view-profile" class="view hidden">
+            <div class="view-head">
+                <div>
+                    <h2>个人资料</h2>
+                    <div class="sub">维护真实姓名、邮箱与联系电话；账号与角色由系统管理员维护</div>
+                </div>
+            </div>
+            <div class="card" style="max-width:620px">
+                <div class="field"><label>登录账号</label><input id="pfUserName" disabled></div>
+                <div class="field"><label>角色</label><input id="pfRole" disabled></div>
+                <div class="field"><label for="pfRealName">真实姓名</label><input id="pfRealName"></div>
+                <div class="field"><label for="pfEmail">电子邮箱</label><input id="pfEmail" type="email"></div>
+                <div class="field"><label for="pfPhone">联系电话</label><input id="pfPhone"></div>
+                <button class="btn btn-primary" id="saveProfileBtn" type="button">保存资料</button>
+                <button class="btn btn-ghost" id="changePwdBtn" type="button" style="margin-left:8px">修改登录口令</button>
+            </div>
+        </section>
+
+        <!-- 用户管理 -->
+        <section id="view-users" class="view hidden">
+            <div class="view-head">
+                <div>
+                    <h2>用户管理</h2>
+                    <div class="sub">新增账号、启用/停用、修改角色、重置密码、删除无关联账号；仅系统管理员可操作</div>
+                </div>
+                <div class="toolbar">
+                    <div class="field"><label for="userKeyword">关键字</label><input id="userKeyword" placeholder="账号/姓名"></div>
+                    <div class="field">
+                        <label for="userRoleFilter">角色</label>
+                        <select id="userRoleFilter">
+                            <option value="">全部角色</option>
+                            <option value="GeneralUser">普通用户</option>
+                            <option value="DocAdmin">文档管理员</option>
+                            <option value="Admin">系统管理员</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-ghost" id="userSearchBtn" type="button">查询</button>
+                    <button class="btn btn-primary" id="addUserBtn" type="button">新增用户</button>
+                </div>
+            </div>
+            <div class="card">
+                <table class="data">
+                    <thead><tr><th>账号</th><th>姓名</th><th>角色</th><th>联系方式</th><th>状态</th><th>创建时间</th><th>操作</th></tr></thead>
+                    <tbody id="userTbody"></tbody>
+                </table>
+                <div class="pager" id="userPager"></div>
+            </div>
+        </section>
+
+        <!-- 我的操作记录 -->
+        <section id="view-mylogs" class="view hidden">
+            <div class="view-head">
+                <div>
+                    <h2>我的操作记录</h2>
+                    <div class="sub">仅展示当前账号的登录、阅读、下载、打印、书签批注等操作，不可修改</div>
+                </div>
+                <div class="toolbar">
+                    <div class="field"><label for="myLogAction">动作</label>
+                        <select id="myLogAction">
+                            <option value="">全部动作</option>
+                            <option value="LOGIN">LOGIN</option>
+                            <option value="DOWNLOAD">DOWNLOAD</option>
+                            <option value="PRINT">PRINT</option>
+                            <option value="BOOKMARK_ADD">BOOKMARK_ADD</option>
+                            <option value="ANNOTATION_ADD">ANNOTATION_ADD</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary" id="myLogRefreshBtn" type="button">刷新</button>
+                </div>
+            </div>
+            <div class="card">
+                <table class="data">
+                    <thead><tr><th>时间</th><th>动作</th><th>详情</th><th>来源 IP</th></tr></thead>
+                    <tbody id="myLogTbody"></tbody>
+                </table>
+                <div class="pager" id="myLogPager"></div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script src="js/common.js?v=20261126b"></script>
+<script src="js/document.js?v=20261126b"></script>
+<script src="js/search.js"></script>
+</body>
+</html>
