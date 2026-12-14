@@ -60,7 +60,8 @@ pdf--viewer-scu/
 ├─ pom.xml
 ├─ sql/
 │  └─ pdf_manager.sql              MySQL 建库脚本（11 张表）
-├─ samples/                        测试用 PDF（正常 / 英文 / 损坏 / 重复副本）
+├─ samples/                        测试用 PDF（正常 / 英文 / 损坏 / 重复副本 / 演示文档）
+├─ docs/screenshots/               界面截图（webp）
 └─ src/
    └─ main/
       ├─ java/com/course/pdfmanager/
@@ -114,9 +115,19 @@ mvn spring-boot:run
 - **权限校验**：前端隐藏入口只是体验层，真正的拦截放在拦截器 + 服务层二次校验，越权统一抛 3001 并写审计日志。
 - **版本不可变**：历史版本文件只追加不覆盖，回溯动作本身也生成一条新版本记录，保证任意时刻都能追到"谁在什么时候把文档改成了什么"。
 
-## 截图
+## 界面截图
 
-> 待补充：建议在 `docs/screenshots/` 下放 4～6 张 —— 登录页、文档列表（带筛选）、阅读器（含书签批注栏）、检索结果高亮、OCR 进度、权限矩阵。
+| 登录 | 文档列表 |
+| --- | --- |
+| ![登录页](docs/screenshots/01-login.webp) | ![文档列表](docs/screenshots/02-doc-list.webp) |
+
+| 全文检索（命中片段高亮） | 在线阅读器 |
+| --- | --- |
+| ![全文检索](docs/screenshots/03-search-result.webp) | ![阅读器](docs/screenshots/04-reader.webp) |
+
+| 分片上传与打标 | 权限矩阵 |
+| --- | --- |
+| ![上传](docs/screenshots/05-upload.webp) | ![权限矩阵](docs/screenshots/06-permission-matrix.webp) |
 
 ## 已知限制
 
